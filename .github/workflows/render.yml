@@ -1,1 +1,36 @@
-
+name: Render EntitySquid video
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['project.json']
+permissions:
+  contents: read
+concurrency:
+  group: entitysquid-render-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install rendering dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-color-emoji
+          python -m pip install playwright==1.57.0
+          python -m playwright install --with-deps chromium
+      - name: Render H.264 MP4
+        run: python render.py --project project.json --output output
+      - name: Upload verified video
+        uses: actions/upload-artifact@v4
+        with:
+          name: finished-video
+          path: output/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
